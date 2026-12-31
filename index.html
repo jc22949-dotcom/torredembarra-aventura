@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torredembarra: La Aventura del Guardián</title>
+    <meta name="description" content="Aventura educativa interactiva para descubrir el patrimonio histórico y natural de Torredembarra.">
+    <!-- Iconos locales (sin peticiones externas ni 404) -->
+    <link rel="icon" href="./favicon.ico" sizes="32x32">
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="./favicon-32x32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
+    <!-- Fuentes del sistema: sin hojas de estilo externas que bloqueen el render -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#006d77">
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+    <div id="game-container">
+        <div id="loading-screen" class="screen" hidden aria-hidden="true">
+            <div class="loading-content">
+                <div class="loading-logo">
+                    <svg viewBox="0 0 200 200" class="logo-svg">
+                        <defs>
+                            <linearGradient id="logoSeaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#4ecdc4"/>
+                                <stop offset="100%" style="stop-color:#006d77"/>
+                            </linearGradient>
+                            <linearGradient id="castleGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#e8a87c"/>
+                                <stop offset="100%" style="stop-color:#d4956a"/>
+                            </linearGradient>
+                        </defs>
+                        <ellipse cx="100" cy="160" rx="90" ry="30" fill="url(#logoSeaGradient)" opacity="0.6"/>
+                        <path d="M40,140 L40,80 Q40,50 60,50 L140,50 Q160,50 160,80 L160,140 Z" fill="url(#castleGradient)"/>
+                        <rect x="55" y="60" width="20" height="60" fill="#c4845a"/>
+                        <rect x="125" y="60" width="20" height="60" fill="#c4845a"/>
+                        <polygon points="65,60 75,40 85,60" fill="#8b5a3c"/>
+                        <polygon points="135,60 145,40 155,60" fill="#8b5a3c"/>
+                        <circle cx="100" cy="100" r="15" fill="#4ecdc4" opacity="0.8"/>
+                        <text x="100" y="185" text-anchor="middle" font-family="system-ui, 'Segoe UI', Arial, sans-serif" font-size="18" fill="#2c3e50">Torredembarra</text>
+                    </svg>
+                </div>
+                <h1 class="game-title" data-i18n="loading.title">La Aventura del Guardián</h1>
+                <p class="game-subtitle" data-i18n="loading.subtitle">Descubre los secretos de tu pueblo</p>
+                <div class="loading-bar">
+                    <div class="loading-progress" id="loading-progress"></div>
+                </div>
+                <p class="loading-text" id="loading-text" data-i18n="loading.text">Cargando mapa de Torredembarra...</p>
+            </div>
+        </div>
+
+        <div id="start-screen" class="screen">
+            <div class="start-content">
+                <header class="start-header">
+                    <h1 data-i18n="start.title">Torredembarra: La Aventura del Guardián</h1>
+                    <p class="tagline" data-i18n="start.tagline">Una leyenda antigua dice que el pueblo está protegido por 7 guardianes...</p>
+                </header>
+                <div class="story-intro">
+                    <div class="story-book">
+                        <div class="book-page">
+                            <h2 data-i18n="start.legendTitle">La Leyenda</h2>
+                            <p data-i18n="start.legendP1">Hace siglos, siete guardianes mágicos escondieron sus amuletos en los lugares más emblemáticos de Torredembarra para proteger al pueblo de la oscuridad.</p>
+                            <p data-i18n="start.legendP2">Pero el viento del olvido ha dispersado los fragmentos de la Llave Maestra que une su poder. Solo alguien que conozca y ame el pueblo puede reunirlos.</p>
+                            <p><strong data-i18n="start.legendP3">¡Eres tú el elegido!</strong></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="character-select">
+                    <h3 data-i18n="start.chooseExplorer">Elige a tu explorador:</h3>
+                    <div class="characters" id="characters-container"></div>
+                </div>
+                <div class="start-actions">
+                    <button id="start-btn" class="btn btn-primary btn-large" disabled>
+                        <span class="btn-icon">🗺️</span>
+                        <span data-i18n="start.startButton">Comenzar Aventura</span>
+                    </button>
+                    <button id="credits-btn" class="btn btn-secondary">
+                        <span class="btn-icon">ℹ️</span>
+                        <span data-i18n="start.creditsButton">Créditos y Ayuda</span>
+                    </button>
+                    <button id="new-game-btn" class="btn btn-secondary" style="margin-top: 0.5rem;">
+                        <span class="btn-icon">🔄</span>
+                        <span data-i18n="start.newGameButton">Nueva Partida (limpiar progreso)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <header class="game-header">
+                <div class="player-info">
+                    <div class="avatar-display" id="avatar-display"></div>
+                    <div class="player-stats">
+                        <span class="player-name" id="player-name" data-i18n="header.explorer">Explorador</span>
+                        <div class="stat-bar">
+                            <span class="stat-icon">🔑</span>
+                            <span class="stat-label" data-i18n="header.fragments">Fragmentos:</span>
+                            <span class="stat-value" id="fragments-count">0/8</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="game-title-bar">
+                    <h2 id="current-location-name" data-i18n="header.mapTitle">Mapa de Torredembarra</h2>
+                </div>
+                <div class="menu-buttons">
+                    <button id="inventory-btn" class="icon-btn" title="Inventario (I)" data-i18n-title="header.inventoryTitle">
+                        <span>🎒</span>
+                        <span class="badge" id="inventory-badge">0</span>
+                    </button>
+                    <button id="achievements-btn" class="icon-btn" title="Logros (L)" data-i18n-title="header.achievementsTitle">
+                        <span>🏆</span>
+                        <span class="badge" id="achievements-badge">0</span>
+                    </button>
+                    <button id="map-btn" class="icon-btn active" title="Mapa (M)" data-i18n-title="header.mapTitleButton">
+                        <span>🗺️</span>
+                    </button>
+                    <button id="settings-btn" class="icon-btn" title="Ajustes" data-i18n-title="header.settingsTitle">
+                        <span>⚙️</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="game-main">
+                <section id="map-view" class="view active">
+                    <div class="map-container">
+                            <div class="map-stage" id="map-stage">
+                                <!-- Mapa vectorial ilustrado: viewBox 0 0 1000 625 (16:10, 100 % offline).
+                                     Costa diagonal SO (El Roquer) -> NE (Els Muntanyans); mar Mediterráneo al sureste. -->
+                                <svg class="map-background-svg" viewBox="0 0 1000 625" preserveAspectRatio="none" aria-hidden="true">
+                                    <defs>
+                                        <linearGradient id="seaGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#8fe8df"/>
+                                            <stop offset="45%" stop-color="#35bfd0"/>
+                                            <stop offset="100%" stop-color="#08788c"/>
+                                        </linearGradient>
+                                        <linearGradient id="landGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#fdf7e5"/>
+                                            <stop offset="100%" stop-color="#f2e2bf"/>
+                                        </linearGradient>
+                                        <linearGradient id="beachGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stop-color="#f9e4b0"/>
+                                            <stop offset="100%" stop-color="#eccf8f"/>
+                                        </linearGradient>
+                                        <linearGradient id="greenGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#cdeb9f"/>
+                                            <stop offset="100%" stop-color="#84c47a"/>
+                                        </linearGradient>
+                                        <linearGradient id="rockGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#cfa172"/>
+                                            <stop offset="100%" stop-color="#8b5a37"/>
+                                        </linearGradient>
+                                        <linearGradient id="urbanGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#fffaf0"/>
+                                            <stop offset="100%" stop-color="#f3e4c7"/>
+                                        </linearGradient>
+                                        <linearGradient id="lagoonGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#8ce3ea"/>
+                                            <stop offset="100%" stop-color="#2fa9c4"/>
+                                        </linearGradient>
+                                        <pattern id="waterPattern" x="0" y="0" width="46" height="34" patternUnits="userSpaceOnUse">
+                                            <path d="M4 14 q7 -6 14 0 t14 0" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.4" stroke-linecap="round"/>
+                                            <path d="M24 28 q5 -4 10 0 t10 0" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2" stroke-linecap="round"/>
+                                        </pattern>
+                                        <pattern id="duneGrass" x="0" y="0" width="18" height="16" patternUnits="userSpaceOnUse">
+                                            <path d="M3 12 l2 -5 l2 5 M9 13 l2 -4 l2 4" fill="none" stroke="#5b9a55" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>
+                                        </pattern>
+                                        <!-- Línea de costa real de Torredembarra: de NE (arriba-derecha) a SO (El Roquer, abajo-izquierda) -->
+                                        <path id="coastline" d="M 1000 112 C 975 122 955 132 928 144 C 895 160 872 172 846 186 C 818 201 800 208 780 222 C 760 236 742 252 722 266 C 700 282 682 296 660 310 C 640 323 618 330 596 342 C 572 355 552 362 530 374 C 510 384 492 392 474 402 C 456 412 444 414 430 421 C 418 427 410 430 400 435 C 384 443 368 452 350 462 C 332 472 312 482 294 492 C 274 502 258 508 246 518 C 234 528 228 540 218 554 C 210 566 198 574 180 580 C 158 588 136 596 112 603 C 84 611 56 618 30 622 L 0 625"/>
+                                        <clipPath id="seaClip">
+                                            <path d="M 1000 112 C 975 122 955 132 928 144 C 895 160 872 172 846 186 C 818 201 800 208 780 222 C 760 236 742 252 722 266 C 700 282 682 296 660 310 C 640 323 618 330 596 342 C 572 355 552 362 530 374 C 510 384 492 392 474 402 C 456 412 444 414 430 421 C 418 427 410 430 400 435 C 384 443 368 452 350 462 C 332 472 312 482 294 492 C 274 502 258 508 246 518 C 234 528 228 540 218 554 C 210 566 198 574 180 580 C 158 588 136 596 112 603 C 84 611 56 618 30 622 L 0 625 L 1000 625 Z"/>
+                                        </clipPath>
+                                    </defs>
+
+                                    <!-- 1. TIERRA FIRME (mitad superior-izquierda) -->
+                                    <rect x="0" y="0" width="1000" height="625" fill="url(#landGradient)"/>
+
+                                    <!-- 2. MAR MEDITERRÁNEO (mitad inferior-derecha; costa diagonal SO -> NE) -->
+                                    <path d="M 1000 112 C 975 122 955 132 928 144 C 895 160 872 172 846 186 C 818 201 800 208 780 222 C 760 236 742 252 722 266 C 700 282 682 296 660 310 C 640 323 618 330 596 342 C 572 355 552 362 530 374 C 510 384 492 392 474 402 C 456 412 444 414 430 421 C 418 427 410 430 400 435 C 384 443 368 452 350 462 C 332 472 312 482 294 492 C 274 502 258 508 246 518 C 234 528 228 540 218 554 C 210 566 198 574 180 580 C 158 588 136 596 112 603 C 84 611 56 618 30 622 L 0 625 L 1000 625 Z" fill="url(#seaGradient)"/>
+
+                                    <!-- Agua poco profunda, textura de olas, veleros y espuma -->
+                                    <g clip-path="url(#seaClip)">
+                                        <use href="#coastline" fill="none" stroke="#c7f5ee" stroke-width="46" opacity="0.55"/>
+                                        <use href="#coastline" fill="none" stroke="#8fe6de" stroke-width="22" opacity="0.65"/>
+                                        <rect x="0" y="0" width="1000" height="625" fill="url(#waterPattern)"/>
+                                        <g fill="none" stroke="#ffffff" stroke-linecap="round" opacity="0.42">
+                                            <path d="M 838 318 q 8 -6 16 0 t 16 0 t 16 0" stroke-width="2.2"/>
+                                            <path d="M 548 474 q 9 -7 18 0 t 18 0" stroke-width="2.4"/>
+                                            <path d="M 760 576 q 8 -6 16 0 t 16 0 t 16 0" stroke-width="2.2"/>
+                                            <path d="M 900 558 q 7 -5 14 0 t 14 0" stroke-width="2"/>
+                                        </g>
+                                        <g transform="translate(742, 392)">
+                                            <path d="M -16 0 L 16 0 L 10 8 L -10 8 Z" fill="#8b5a3c"/>
+                                            <line x1="0" y1="0" x2="0" y2="-30" stroke="#6b4a2f" stroke-width="2"/>
+                                            <polygon points="2,-28 2,-4 18,-4" fill="#fffdf6"/>
+                                            <polygon points="-2,-24 -2,-4 -14,-4" fill="#f7d99a"/>
+                                        </g>
+                                        <g transform="translate(858, 494) scale(0.8)">
+                                            <path d="M -16 0 L 16 0 L 10 8 L -10 8 Z" fill="#8b5a3c"/>
+                                            <line x1="0" y1="0" x2="0" y2="-30" stroke="#6b4a2f" stroke-width="2"/>
+                                            <polygon points="2,-28 2,-4 18,-4" fill="#fffdf6"/>
+                                            <polygon points="-2,-24 -2,-4 -14,-4" fill="#f7d99a"/>
+                                        </g>
+                                    </g>
+
+                                    <!-- 3. ELS MUNTANYANS: dunas, pinares y lagunas (noreste / arriba-derecha) -->
+                                    <g>
+                                        <path d="M 1000 14 L 1000 96 C 972 108 948 120 920 131 C 892 144 866 158 840 171 C 814 185 794 196 776 206 C 764 214 752 224 742 234 C 724 230 712 210 712 188 C 712 146 738 96 792 62 C 840 36 912 20 1000 14 Z" fill="url(#greenGradient)"/>
+                                        <path d="M 1000 14 L 1000 96 C 972 108 948 120 920 131 C 892 144 866 158 840 171 C 814 185 794 196 776 206 C 764 214 752 224 742 234 C 724 230 712 210 712 188 C 712 146 738 96 792 62 C 840 36 912 20 1000 14 Z" fill="url(#duneGrass)"/>
+                                        <!-- Dunas móviles -->
+                                        <path d="M 752 218 Q 776 188 808 184 Q 832 160 860 152 Q 890 132 922 122 Q 950 108 980 98" fill="none" stroke="#f3dfa8" stroke-width="13" stroke-linecap="round" opacity="0.95"/>
+                                        <!-- Lagunas salinas -->
+                                        <ellipse cx="792" cy="128" rx="40" ry="16" fill="url(#lagoonGradient)" stroke="#f4fbf7" stroke-width="2.5"/>
+                                        <ellipse cx="886" cy="104" rx="32" ry="12" fill="url(#lagoonGradient)" stroke="#f4fbf7" stroke-width="2.2"/>
+                                        <ellipse cx="846" cy="158" rx="14" ry="6.5" fill="url(#lagoonGradient)" stroke="#f4fbf7" stroke-width="1.8"/>
+                                        <!-- Aves del humedal -->
+                                        <path d="M 880 76 q 5 -5 10 0 q 5 -5 10 0 M 912 62 q 4 -4 8 0 q 4 -4 8 0" fill="none" stroke="#3d6b45" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+                                    </g>
+
+                                    <!-- 4. FRANJA DE PLAYA: Platja de la Paella y Baix a Mar (tramo central) -->
+                                    <g>
+                                        <path d="M 456 410 C 475 400 492 390 510 381 C 530 370 550 360 574 349 C 598 337 620 327 640 314 C 660 301 682 286 702 272 C 722 258 742 243 762 228" fill="none" stroke="url(#beachGradient)" stroke-width="26" stroke-linecap="round"/>
+                                        <path d="M 464 416 C 482 406 498 398 516 388 C 536 377 556 368 580 356 C 602 345 624 333 644 321 C 664 308 686 294 706 280 C 726 266 746 251 766 236" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 7" opacity="0.75"/>
+                                        <!-- Dunas y arena de Els Muntanyans junto al mar -->
+                                        <path d="M 762 228 C 782 216 802 204 824 192 C 848 180 870 168 896 154 C 928 138 966 124 1000 110" fill="none" stroke="url(#beachGradient)" stroke-width="18" stroke-linecap="round" opacity="0.95"/>
+                                        <path d="M 768 232 C 790 218 808 210 834 196 C 862 182 888 168 916 154 C 944 140 972 128 1000 118" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2 7" opacity="0.6"/>
+                                        <!-- Sombrillas -->
+                                        <g stroke-linecap="round">
+                                            <line x1="535" y1="342" x2="535" y2="356" stroke="#8a6a3a" stroke-width="1.8"/>
+                                            <path d="M 523 343 Q 535 330 547 343 Z" fill="#e76f51"/>
+                                            <line x1="668" y1="288" x2="668" y2="302" stroke="#8a6a3a" stroke-width="1.8"/>
+                                            <path d="M 656 289 Q 668 276 680 289 Z" fill="#f4c542"/>
+                                            <line x1="742" y1="238" x2="742" y2="252" stroke="#8a6a3a" stroke-width="1.8"/>
+                                            <path d="M 730 239 Q 742 226 754 239 Z" fill="#4cc9c0"/>
+                                        </g>
+                                    </g>
+
+                                    <!-- 5. EXTREMO SUROESTE: EL ROQUER (cabo rocoso y faro) -->
+                                    <g>
+                                        <path d="M 0 452 L 96 446 L 168 452 L 224 462 L 292 488 C 274 502 258 508 246 518 C 234 528 228 540 218 554 C 210 566 198 574 180 580 C 158 588 136 596 112 603 C 84 611 56 618 30 622 L 0 625 Z" fill="url(#rockGradient)" stroke="#6f4526" stroke-width="2" stroke-linejoin="round"/>
+                                        <path d="M 0 478 C 60 470 120 474 176 486 C 210 494 244 502 282 492" fill="none" stroke="#6f4526" stroke-width="2" opacity="0.32"/>
+                                        <path d="M 0 520 C 50 508 102 514 150 528 C 176 536 198 548 210 562" fill="none" stroke="#6f4526" stroke-width="1.8" opacity="0.28"/>
+                                        <path d="M 8 580 C 60 566 112 572 158 584 C 182 588 202 580 216 566" fill="none" stroke="#f3d8b4" stroke-width="1.8" opacity="0.42"/>
+                                        <path d="M 38 500 l 18 -6 l 12 10 l -16 8 Z M 104 536 l 20 -5 l 10 12 l -18 6 Z M 58 584 l 16 -5 l 10 9 l -14 6 Z M 132 562 l 14 -4 l 8 8 l -12 5 Z" fill="#e2c39c" opacity="0.55"/>
+                                        <!-- Faro de Torredembarra sobre el acantilado -->
+                                        <g transform="translate(236, 512)">
+                                            <ellipse cx="0" cy="34" rx="16" ry="5" fill="#4a2d16" opacity="0.3"/>
+                                            <path d="M -8 32 L -5 -8 L 5 -8 L 8 32 Z" fill="#fbfaf5" stroke="#b9c2c8" stroke-width="1.2"/>
+                                            <path d="M -6.3 8 L -5.4 -2 L 5.4 -2 L 6.3 8 Z" fill="#e05a47"/>
+                                            <path d="M -7.5 24 L -6.6 16 L 6.6 16 L 7.5 24 Z" fill="#e05a47"/>
+                                            <rect x="-7" y="-13" width="14" height="5" rx="1.5" fill="#5d6b75"/>
+                                            <circle cx="0" cy="-17" r="10" fill="#ffe28a" opacity="0.35"/>
+                                            <rect x="-4.5" y="-22" width="9" height="9" rx="1.5" fill="#ffe28a" stroke="#c99b2e" stroke-width="1"/>
+                                            <polygon points="-6,-22 0,-30 6,-22" fill="#c0563a"/>
+                                            <path d="M 7 -18 L 22 -22 M 7 -15 L 21 -11" stroke="#ffe28a" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
+                                        </g>
+                                    </g>
+
+                                    <!-- 6. PUERTO DEPORTIVO: espigones y dársena justo al noreste de El Roquer -->
+                                    <g>
+                                        <ellipse cx="420" cy="428" rx="44" ry="18" transform="rotate(-26 420 428)" fill="#2fb3c7" stroke="#e6fbf7" stroke-width="2" opacity="0.95"/>
+                                        <path d="M 380 442 Q 386 478 418 492 L 466 498" fill="none" stroke="#78838e" stroke-width="8" stroke-linecap="round"/>
+                                        <path d="M 380 442 Q 386 478 418 492 L 466 498" fill="none" stroke="#a9b4be" stroke-width="3.2" stroke-linecap="round"/>
+                                        <path d="M 446 412 Q 474 424 498 448" fill="none" stroke="#78838e" stroke-width="7" stroke-linecap="round"/>
+                                        <path d="M 446 412 Q 474 424 498 448" fill="none" stroke="#a9b4be" stroke-width="2.6" stroke-linecap="round"/>
+                                        <line x1="406" y1="436" x2="438" y2="446" stroke="#8e99a3" stroke-width="3" stroke-linecap="round"/>
+                                        <circle cx="466" cy="498" r="4" fill="#e63946" stroke="#ffffff" stroke-width="1.5"/>
+                                        <circle cx="498" cy="448" r="4" fill="#2ecc71" stroke="#ffffff" stroke-width="1.5"/>
+                                        <g transform="translate(438, 466)">
+                                            <polygon points="0,-12 0,4 10,4" fill="#fffdf6"/>
+                                            <polygon points="0,-10 -8,4 0,4" fill="#f7e2b0"/>
+                                            <path d="M -10 5 L 12 5 L 8 10 L -6 10 Z" fill="#c0563a"/>
+                                        </g>
+                                        <g transform="translate(468, 474) scale(0.7)">
+                                            <polygon points="0,-12 0,4 10,4" fill="#fffdf6"/>
+                                            <polygon points="0,-10 -8,4 0,4" fill="#f7e2b0"/>
+                                            <path d="M -10 5 L 12 5 L 8 10 L -6 10 Z" fill="#2f7fa8"/>
+                                        </g>
+                                    </g>
+
+                                    <!-- 7. TRAZA SUTIL DE PASEO / VÍA FÉRREA entre el casco antiguo y la costa -->
+                                    <g>
+                                        <path d="M 0 406 C 80 418 170 422 260 396 C 340 370 420 344 520 316 C 580 300 640 274 704 230" fill="none" stroke="#7b8790" stroke-width="2.2" stroke-dasharray="9 8" opacity="0.5"/>
+                                        <path d="M 0 414 C 80 426 170 430 260 404 C 340 378 420 352 520 324 C 580 308 640 282 704 238" fill="none" stroke="#c89b5c" stroke-width="2" stroke-dasharray="1 7" stroke-linecap="round" opacity="0.65"/>
+                                        <text x="448" y="352" font-size="12.5" fill="#7a6650" opacity="0.85" transform="rotate(-19 448 352)" text-anchor="middle">Paseo · vía férrea</text>
+                                    </g>
+
+                                    <!-- 8. NUCLI ANTIC / CASCO ANTIGUO (tierra adentro, noroeste) -->
+                                    <g>
+                                        <path d="M 142 128 C 190 92 262 86 338 102 C 402 116 440 158 448 214 C 456 266 420 306 360 320 C 300 334 220 326 172 292 C 128 260 112 172 142 128 Z" fill="url(#urbanGradient)" stroke="#e4d1ae" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.9"/>
+                                        <!-- Calles del casco antiguo -->
+                                        <g fill="none" stroke="#d8c19a" stroke-width="9" stroke-linecap="round" opacity="0.45">
+                                            <path d="M 130 228 C 220 212 320 214 440 228"/>
+                                            <path d="M 208 105 C 222 170 228 240 236 316"/>
+                                            <path d="M 332 96 C 326 160 314 230 300 312"/>
+                                            <path d="M 164 158 C 250 150 330 152 424 168"/>
+                                            <path d="M 238 272 C 310 278 380 272 436 262"/>
+                                            <path d="M 392 150 C 398 200 396 250 390 300"/>
+                                        </g>
+                                        <g fill="none" stroke="#fffdf8" stroke-width="6" stroke-linecap="round" opacity="0.95">
+                                            <path d="M 130 228 C 220 212 320 214 440 228"/>
+                                            <path d="M 208 105 C 222 170 228 240 236 316"/>
+                                            <path d="M 332 96 C 326 160 314 230 300 312"/>
+                                            <path d="M 164 158 C 250 150 330 152 424 168"/>
+                                            <path d="M 238 272 C 310 278 380 272 436 262"/>
+                                            <path d="M 392 150 C 398 200 396 250 390 300"/>
+                                        </g>
+                                        <!-- Casitas -->
+                                        <g fill="#e9caa1" stroke="#c79a6b" stroke-width="1" opacity="0.85">
+                                            <rect x="170" y="190" width="18" height="14" rx="2"/>
+                                            <rect x="196" y="242" width="16" height="12" rx="2"/>
+                                            <rect x="252" y="118" width="20" height="14" rx="2"/>
+                                            <rect x="296" y="122" width="16" height="12" rx="2"/>
+                                            <rect x="358" y="128" width="18" height="14" rx="2"/>
+                                            <rect x="406" y="192" width="16" height="12" rx="2"/>
+                                            <rect x="412" y="276" width="18" height="12" rx="2"/>
+                                            <rect x="340" y="286" width="16" height="12" rx="2"/>
+                                            <rect x="182" y="280" width="18" height="12" rx="2"/>
+                                            <rect x="270" y="296" width="14" height="11" rx="2"/>
+                                            <rect x="352" y="196" width="14" height="11" rx="2"/>
+                                        </g>
+                                        <!-- Monumentos ilustrados -->
+                                        <g opacity="0.85">
+                                            <!-- Castell dels Icart -->
+                                            <g fill="#c98a5b" stroke="#8b5a3c" stroke-width="1.1">
+                                                <rect x="248" y="190" width="44" height="24" rx="1"/>
+                                                <rect x="244" y="178" width="12" height="36" rx="1"/>
+                                                <rect x="284" y="178" width="12" height="36" rx="1"/>
+                                                <rect x="244" y="174" width="4" height="5"/>
+                                                <rect x="250" y="174" width="4" height="5"/>
+                                                <rect x="284" y="174" width="4" height="5"/>
+                                                <rect x="290" y="174" width="4" height="5"/>
+                                            </g>
+                                            <path d="M 250 178 L 250 168 L 258 172 Z M 290 178 L 290 168 L 282 172 Z" fill="#a35f37"/>
+                                            <!-- Església de Sant Pere -->
+                                            <g fill="#d9b48a" stroke="#a97a4d" stroke-width="1.1">
+                                                <rect x="304" y="206" width="12" height="40" rx="1"/>
+                                                <rect x="316" y="228" width="22" height="18" rx="1"/>
+                                            </g>
+                                            <polygon points="304,206 310,190 316,206" fill="#b5653d"/>
+                                            <polygon points="316,228 327,216 338,228" fill="#b5653d"/>
+                                            <!-- Mercat Municipal -->
+                                            <g fill="#e3c39b" stroke="#b0855a" stroke-width="1.1">
+                                                <rect x="362" y="232" width="46" height="26" rx="2"/>
+                                            </g>
+                                            <path d="M 360 232 L 385 220 L 410 232 Z" fill="#c98a5b"/>
+                                            <path d="M 370 242 L 370 258 M 380 242 L 380 258 M 390 242 L 390 258 M 400 242 L 400 258" stroke="#b0855a" stroke-width="1.4"/>
+                                        </g>
+                                        <!-- Arbolitos -->
+                                        <g>
+                                            <circle cx="136" cy="344" r="12" fill="#7fbf7a" opacity="0.85"/>
+                                            <circle cx="152" cy="356" r="9" fill="#6aad6c" opacity="0.85"/>
+                                            <rect x="134" y="354" width="4" height="10" rx="1" fill="#8b5a3c"/>
+                                            <circle cx="478" cy="186" r="11" fill="#7fbf7a" opacity="0.8"/>
+                                            <circle cx="498" cy="172" r="8" fill="#6aad6c" opacity="0.8"/>
+                                            <rect x="476" y="195" width="4" height="9" rx="1" fill="#8b5a3c"/>
+                                            <circle cx="112" cy="126" r="10" fill="#7fbf7a" opacity="0.75"/>
+                                            <rect x="110" y="135" width="4" height="9" rx="1" fill="#8b5a3c"/>
+                                        </g>
+                                    </g>
+
+                                    <!-- 9. ROSA DE LOS VIENTOS (discreta) -->
+                                    <g transform="translate(66, 68)" opacity="0.85" pointer-events="none">
+                                        <circle r="31" fill="#fffdf6" fill-opacity="0.72" stroke="#9a7b54" stroke-width="1.4"/>
+                                        <circle r="24" fill="none" stroke="#b89b74" stroke-width="1" stroke-dasharray="2 4"/>
+                                        <polygon points="14,-14 4,-4 0,0 -4,4" fill="#c9b28f"/>
+                                        <polygon points="14,14 4,4 0,0 -4,-4" fill="#c9b28f"/>
+                                        <polygon points="-14,14 -4,4 0,0 4,-4" fill="#c9b28f"/>
+                                        <polygon points="-14,-14 -4,-4 0,0 4,4" fill="#c9b28f"/>
+                                        <polygon points="0,-25 5,-5 0,0 -5,-5" fill="#c0563a"/>
+                                        <polygon points="0,25 5,5 0,0 -5,5" fill="#8b7a64"/>
+                                        <polygon points="25,0 5,5 0,0 5,-5" fill="#8b7a64"/>
+                                        <polygon points="-25,0 -5,5 0,0 -5,-5" fill="#8b7a64"/>
+                                        <circle r="3" fill="#fffdf6" stroke="#9a7b54" stroke-width="1"/>
+                                        <text x="0" y="-36" text-anchor="middle" font-size="15" font-weight="700" fill="#8b5a3c">N</text>
+                                    </g>
+
+                                    <!-- 10. ETIQUETAS GEOGRÁFICAS DE REFERENCIA -->
+                                    <g font-family="'Trebuchet MS', 'Segoe UI', system-ui, sans-serif" text-anchor="middle" pointer-events="none">
+                                        <text x="242" y="86" font-size="19" font-weight="700" fill="#7a4f2d" paint-order="stroke" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round">Nucli Antic / Casco Antiguo</text>
+                                        <text x="880" y="60" font-size="19" font-weight="700" fill="#2d6a4f" paint-order="stroke" stroke="#eaf7e2" stroke-width="4" stroke-linejoin="round">Els Muntanyans</text>
+                                        <text x="585" y="398" font-size="15" font-weight="600" fill="#8a5a2b" opacity="0.9" transform="rotate(-25 585 398)">Platja de la Paella</text>
+                                        <text x="746" y="294" font-size="15" font-weight="600" fill="#8a5a2b" opacity="0.9" transform="rotate(-27 746 294)">Baix a Mar</text>
+                                        <text x="516" y="530" font-size="16" font-weight="700" fill="#0d4f68" opacity="0.9">Port Esportiu</text>
+                                        <text x="82" y="504" font-size="16" font-weight="700" fill="#3f2512" paint-order="stroke" stroke="#f3d8b4" stroke-width="3" stroke-linejoin="round">El Roquer</text>
+                                        <text x="668" y="500" font-size="30" font-weight="700" letter-spacing="6" fill="#063f63" opacity="0.62" transform="rotate(-27 668 500)">MAR MEDITERRÁNEO</text>
+                                    </g>
+                                </svg>
+
+                                <!-- Rutas dinámicas entre localizaciones (viewBox 0 0 1000 625, x*10 / y*6.25) -->
+                                <svg class="map-routes-svg" id="map-routes" viewBox="0 0 1000 625" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+                                <!-- Marcadores interactivos HTML posicionados en % sobre el mismo marco 1000x625 -->
+                                <div class="map-locations" id="map-locations" role="group" aria-label="Localizaciones de Torredembarra"></div>
+                            </div>
+                            <div class="map-legend">
+                                <div class="legend-item">
+                                    <span class="legend-pin completed"></span>
+                                    <span data-i18n="map.legendCompleted">Completado</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-pin available"></span>
+                                    <span data-i18n="map.legendAvailable">Disponible</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-pin locked"></span>
+                                    <span data-i18n="map.legendLocked">Bloqueado</span>
+                                </div>
+                            </div>
+                        </div>
+                    <div class="map-hint" id="map-hint" data-i18n="map.hint">💡 Haz clic en los marcadores brillantes para explorar cada lugar</div>
+                </section>
+
+                <section id="location-view" class="view">
+                    <div class="location-header">
+                        <button id="back-to-map" class="btn btn-back"><span>←</span> <span data-i18n="location.backToMap">Volver al Mapa</span></button>
+                        <div class="location-title-block">
+                            <h2 id="location-title">Nombre del Lugar</h2>
+                            <p id="location-desc">Descripción histórica y cultural</p>
+                        </div>
+                    </div>
+                    <div class="location-content" id="location-content"></div>
+                </section>
+
+                <section id="inventory-view" class="view">
+                    <h2 data-i18n="inventory.title">🎒 Tu Inventario</h2>
+                    <div class="inventory-grid" id="inventory-grid"></div>
+                    <div class="inventory-empty" id="inventory-empty" style="display: none;"><p data-i18n="inventory.empty">Tu inventario está vacío. Explora el pueblo para encontrar objetos.</p></div>
+                </section>
+
+                <section id="achievements-view" class="view">
+                    <h2 data-i18n="achievements.title">🏆 Tus Logros</h2>
+                    <div class="achievements-grid" id="achievements-grid"></div>
+                </section>
+
+                <section id="settings-view" class="view">
+                    <h2 data-i18n="settings.title">⚙️ Ajustes</h2>
+                    <div class="settings-panel">
+                        <div class="setting-group">
+                            <h3 data-i18n="settings.language">Idioma</h3>
+                            <label class="setting-select">
+                                <span data-i18n="settings.languageLabel">Idioma de la interfaz:</span>
+                                <select id="language-select" aria-label="Seleccionar idioma" data-i18n-aria-label="settings.languageAria">
+                                    <option value="es" data-i18n="settings.languageEs">Castellano (ES)</option>
+                                    <option value="ca" data-i18n="settings.languageCa">Català (CA)</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <h3 data-i18n="settings.audio">Audio</h3>
+                            <label class="toggle"><input type="checkbox" id="music-toggle" checked><span class="toggle-slider"></span><span data-i18n="settings.music">Música de fondo</span></label>
+                            <label class="toggle"><input type="checkbox" id="sfx-toggle" checked><span class="toggle-slider"></span><span data-i18n="settings.sfx">Efectos de sonido</span></label>
+                            <label class="toggle"><input type="checkbox" id="voice-toggle" checked><span class="toggle-slider"></span><span data-i18n="settings.voice">Narración (texto a voz)</span></label>
+                        </div>
+                        <div class="setting-group">
+                            <h3 data-i18n="settings.narratorVoice">Voz del Narrador</h3>
+                            <div class="setting-voice">
+                                <label class="setting-select">
+                                    <span data-i18n="settings.voiceLabel">Voz:</span>
+                                    <select id="tts-voice-select" aria-label="Seleccionar voz del narrador" data-i18n-aria-label="settings.voiceSelectAria">
+                                        <option value="" data-i18n="settings.voiceAuto">Automática (Mejor voz disponible)</option>
+                                    </select>
+                                </label>
+                                <button type="button" id="tts-test-voice" class="btn btn-secondary btn-test-voice">
+                                    <span class="btn-icon" aria-hidden="true">🔊</span>
+                                    <span data-i18n="settings.testVoice">Probar voz</span>
+                                </button>
+                            </div>
+                            <label class="setting-select">
+                                <span data-i18n="settings.rate">Velocidad:</span>
+                                <input type="range" id="tts-rate" min="0.5" max="1.5" step="0.01" value="0.96" aria-label="Velocidad de lectura" data-i18n-aria-label="settings.rateAria">
+                                <span id="tts-rate-value">0.96x</span>
+                            </label>
+                            <label class="setting-select">
+                                <span data-i18n="settings.pitch">Tono:</span>
+                                <input type="range" id="tts-pitch" min="0.5" max="2" step="0.01" value="1.04" aria-label="Tono de voz" data-i18n-aria-label="settings.pitchAria">
+                                <span id="tts-pitch-value">1.04x</span>
+                            </label>
+                        </div>
+                        <div class="setting-group">
+                            <h3 data-i18n="settings.accessibility">Accesibilidad</h3>
+                            <label class="toggle"><input type="checkbox" id="high-contrast-toggle"><span class="toggle-slider"></span><span data-i18n="settings.highContrast">Alto contraste</span></label>
+                            <label class="toggle"><input type="checkbox" id="reduced-motion-toggle"><span class="toggle-slider"></span><span data-i18n="settings.reducedMotion">Reducir animaciones</span></label>
+                            <label class="toggle"><input type="checkbox" id="dyslexic-font-toggle"><span class="toggle-slider"></span><span data-i18n="settings.dyslexicFont">Fuente dislexia-friendly</span></label>
+                        </div>
+                        <div class="setting-group">
+                            <h3 data-i18n="settings.explorer">Explorador</h3>
+                            <button id="change-explorer" type="button" class="btn btn-secondary" data-i18n="settings.changeExplorer">Cambiar explorador</button>
+                            <p class="setting-hint" data-i18n="settings.changeExplorerHint">Vuelve a la selección de personaje sin perder tus localizaciones ni fragmentos.</p>
+                        </div>
+                        <div class="setting-group">
+                            <h3 data-i18n="settings.progress">Progreso</h3>
+                            <button id="reset-progress" class="btn btn-danger" data-i18n="settings.resetProgress">Reiniciar partida</button>
+                            <p class="setting-hint" data-i18n="settings.resetHint">Esto borrará todo tu progreso permanentemente.</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="game-footer">
+                <div class="footer-hint" id="footer-hint">Explora Torredembarra y encuentra los 8 fragmentos</div>
+                <div class="footer-credits" data-i18n="footer.credits">Hecho con ❤️ para los niños de Torredembarra</div>
+            </footer>
+        </div>
+
+        <div id="modal-overlay" class="modal-overlay">
+            <div class="modal" id="modal">
+                <button class="modal-close" id="modal-close">×</button>
+                <div class="modal-content" id="modal-content"></div>
+            </div>
+        </div>
+
+        <div id="toast-container" class="toast-container"></div>
+    </div>
+
+    <script defer src="./game-data.js"></script>
+    <script defer src="./i18n.js"></script>
+    <script defer src="./game-engine.js"></script>
+    <script defer src="./ui-controller.js"></script>
+    <script defer src="./mini-games.js"></script>
+    <script defer src="./tts-service.js"></script>
+    <script defer src="./main.js"></script>
+</body>
+</html>

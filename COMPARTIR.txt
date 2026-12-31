@@ -1,0 +1,11 @@
+
+Opción 1: Publicarlo gratis en internet (La mejor para alumnos y otros PCs — 0 instalaciones)
+
+Al subirlo a un alojamiento gratuito de páginas estáticas, cualquier PC, tablet o móvil lo juega al instante abriendo un enlace (y además activa la instalación como app PWA y el modo 100 % offline tras la primera carga):
+• GitHub Pages / Cloudflare Pages / Netlify (drag & drop de tu carpeta):
+	1. Arrastra la carpeta del proyecto (excluyendo la carpeta tests/ y node_modules/ si la hubiera) a Netlify Drop o súbela a un repositorio de GitHub con GitHub Pages activado.
+	2. Te dará un enlace https://netlify.app listo para compartir por WhatsApp, correo o Moodle.
+
+Opción 2: Compartirlo en una carpeta ZIP / USB y arrancarlo en local (sin internet)
+
+Si quieres llevarlo en un pendrive o enviarlo por correo para jugarlo en un PC sin internet, copia únicamente los archivos de producción (index.html, styles.css, manifest.json, sw.js, i18n.js, game-data.js, game-engine.js, ui-controller.js, mini-games.js, tts-service.js, main.js y la carpeta de iconos/imágenes si existe) y ábrelo en el otro PC usando cualquiera de estas herramientas ligeras:
