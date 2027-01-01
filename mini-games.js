@@ -17,6 +17,38 @@ function escapeHtml(text) {
         .replace(/'/g, '&#039;');
 }
 
+/**
+ * Traduce una clave de i18n con fallback al texto indicado e interpolación
+ * simple de variables cuando i18n.js no está cargado (tests aislados).
+ */
+function mgText(key, vars, fallback) {
+    if (typeof t === 'function') {
+        const translated = t(key, vars, fallback);
+        if (translated !== undefined && translated !== null) return translated;
+    }
+    let text = typeof fallback === 'string' ? fallback : key;
+    if (vars && typeof vars === 'object') {
+        text = String(text).replace(/\{(\w+)\}/g, (match, name) => (
+            Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
+        ));
+    }
+    return text;
+}
+
+// Imagen real de la portada renacentista de la Iglesia de Sant Pere
+const SLIDER_IMAGE_URL = './portada-sant-pere.jpg';
+const SLIDER_REGION_FALLBACKS = [
+    'esquina superior izquierda',
+    'parte superior central',
+    'esquina superior derecha',
+    'parte central izquierda',
+    'centro de la portada',
+    'parte central derecha',
+    'esquina inferior izquierda',
+    'parte inferior central',
+    'esquina inferior derecha'
+];
+
 // Valores base de los mini-juegos (Fase 4A: las habilidades pasivas los modifican)
 const MINIGAME_BALANCE = {
     sliderPerfectTimeMs: 60000,
@@ -510,55 +542,118 @@ const MiniGames = {
     },
 
     // SLIDER PUZZLE
-    renderSlider(config) {
+    renderSlider(config = {}) {
         const size = config.gridSize || 3;
         const total = size * size;
-        const numbers = Array.from({ length: total - 1 }, (_, i) => i + 1);
-        numbers.push(null); // espacio vacío
+        const imageUrl = config.imageUrl || SLIDER_IMAGE_URL;
+        const pieces = Array.from({ length: total - 1 }, (_, i) => i); // piezas 0..7 (posición original)
+        pieces.push(null); // hueco vacío (ficha 8)
+
+        const gridLabel = mgText('minigame.slider.gridLabel', null, 'Puzle deslizante de la portada renacentista');
+        const instruction = mgText(
+            'minigame.slider.instruction',
+            null,
+            'Desliza las piezas para recomponer la portada renacentista. El espacio vacío se mueve al hacer clic en una pieza adyacente.'
+        );
+        const previewShow = mgText('minigame.slider.previewShow', null, '👁️ Ver portada completa');
+        const previewAlt = mgText(
+            'minigame.slider.previewAlt',
+            null,
+            'Portada renacentista de la Iglesia de Sant Pere de Torredembarra'
+        );
+        const emptyLabel = mgText('minigame.slider.empty', null, 'Hueco vacío');
+        const movesLabel = mgText('minigame.slider.moves', null, 'Movimientos:');
+        const timeLabel = mgText('minigame.slider.time', null, 'Tiempo:');
+
+        const tileStyle = (piece) => {
+            const col = piece % size;
+            const row = Math.floor(piece / size);
+            const posX = size > 1 ? (col * 100) / (size - 1) : 0;
+            const posY = size > 1 ? (row * 100) / (size - 1) : 0;
+            return `background-image: url('${imageUrl}'); background-size: ${size * 100}% ${size * 100}%; background-position: ${posX}% ${posY}%; background-repeat: no-repeat;`;
+        };
+
+        const tileAria = (piece) => {
+            const region = mgText(
+                `minigame.slider.region.${piece}`,
+                null,
+                SLIDER_REGION_FALLBACKS[piece] || `posición ${piece + 1}`
+            );
+            return mgText(
+                'minigame.slider.pieceAria',
+                { piece: piece + 1, total: total - 1, region, target: piece + 1 },
+                `Pieza ${piece + 1} de ${total - 1}: ${region}. Objetivo: posición ${piece + 1}.`
+            );
+        };
 
         return `
             <div class="slider-game">
-                <p class="slider-instruction">Desliza las piezas para ordenar los números. El espacio vacío se mueve al hacer clic en una pieza adyacente.</p>
-                <div class="slider-puzzle" id="slider-puzzle" style="grid-template-columns: repeat(${size}, 1fr);" role="grid" aria-label="Puzzle deslizante">
-                    ${numbers.map((num, i) => `
-                        <button class="slider-tile ${num === null ? 'empty' : ''}" 
-                                data-index="${i}" 
-                                data-value="${num}"
-                                ${num === null ? 'aria-hidden="true"' : ''}
-                                tabindex="${num === null ? '-1' : '0'}">
-                            ${num !== null ? num : ''}
-                        </button>
-                    `).join('')}
+                <p class="slider-instruction">${escapeHtml(instruction)}</p>
+                <button type="button" class="btn btn-secondary slider-preview-btn" id="slider-preview-btn" aria-pressed="false" aria-controls="slider-preview" aria-label="${escapeHtml(previewShow)}">${escapeHtml(previewShow)}</button>
+                <div class="slider-stage">
+                    <div class="slider-puzzle" id="slider-puzzle" style="grid-template-columns: repeat(${size}, 1fr); grid-template-rows: repeat(${size}, 1fr);" role="grid" aria-label="${escapeHtml(gridLabel)}">
+                        ${pieces.map((piece, i) => (
+                            piece === null
+                                ? `<button class="slider-tile empty"
+                                        type="button"
+                                        data-index="${i}"
+                                        data-value="null"
+                                        aria-hidden="true"
+                                        aria-label="${escapeHtml(emptyLabel)}"
+                                        tabindex="-1"></button>`
+                                : `<button class="slider-tile"
+                                        type="button"
+                                        data-index="${i}"
+                                        data-value="${piece}"
+                                        tabindex="0"
+                                        style="${tileStyle(piece)}"
+                                        aria-label="${escapeHtml(tileAria(piece))}"></button>`
+                        )).join('')}
+                    </div>
+                    <div class="slider-preview" id="slider-preview" hidden>
+                        <img src="${imageUrl}" alt="${escapeHtml(previewAlt)}" class="slider-preview-img">
+                    </div>
                 </div>
                 <div class="slider-stats">
-                    <span>Movimientos: <span id="slider-moves">0</span></span>
-                    <span>Tiempo: <span id="slider-time">0:00</span></span>
+                    <span><span class="slider-stat-label">${escapeHtml(movesLabel)}</span> <span id="slider-moves">0</span></span>
+                    <span><span class="slider-stat-label">${escapeHtml(timeLabel)}</span> <span id="slider-time">0:00</span></span>
                 </div>
             </div>
         `;
     },
 
     // SEQUENCE
-    renderSequence(config) {
+    renderSequence(config = {}) {
         const colors = config.colors || ['#ff6b6b', '#4ecdc4', '#f9c74f', '#9b59b6'];
+        const configuredRounds = Number(config.maxRounds);
+        const maxRounds = configuredRounds > 0 ? Math.floor(configuredRounds) : 7;
+        const instruction = mgText('minigame.sequence.instruction', null, 'Memoriza la secuencia y repítela. Cada ronda añade un paso.');
+        const startHint = mgText('minigame.sequence.startHint', null, 'Pulsa ¡Escuchar secuencia! para comenzar');
+        const startLabel = mgText('minigame.sequence.start', null, '🔔 ¡Escuchar secuencia!');
+        const startAria = mgText('minigame.sequence.startAria', null, 'Comenzar: ¡Escuchar secuencia!');
+        const gridLabel = mgText('minigame.sequence.gridLabel', null, 'Juego de secuencia');
+        const roundLabel = mgText('minigame.sequence.round', null, 'Ronda');
+        const bestLabel = mgText('minigame.sequence.best', null, 'Récord');
+
         return `
-            <div class="sequence-game">
-                <p class="sequence-instruction">Memoriza la secuencia y repítela. Cada ronda añade un paso.</p>
-                <div class="sequence-status" id="sequence-status">Pulsa ¡Escuchar secuencia! para comenzar</div>
-                <button type="button" class="btn btn-primary sequence-start-btn" id="sequence-start" aria-label="Comenzar: ¡Escuchar secuencia!">🔔 ¡Escuchar secuencia!</button>
-                <div class="sequence-grid" id="sequence-grid" role="grid" aria-label="Juego de secuencia">
+            <div class="sequence-game" data-max-rounds="${maxRounds}">
+                <p class="sequence-instruction">${escapeHtml(instruction)}</p>
+                <div class="sequence-status" id="sequence-status" role="status" aria-live="polite">${escapeHtml(startHint)}</div>
+                <button type="button" class="btn btn-primary sequence-start-btn" id="sequence-start" aria-label="${escapeHtml(startAria)}">${escapeHtml(startLabel)}</button>
+                <div class="sequence-grid" id="sequence-grid" role="grid" aria-label="${escapeHtml(gridLabel)}">
                     ${colors.map((color, i) => `
                         <button class="sequence-btn" 
+                                type="button"
                                 data-index="${i}" 
                                 style="background: ${color};"
                                 tabindex="0"
-                                aria-label="Botón ${i + 1}">
+                                aria-label="${escapeHtml(mgText('minigame.sequence.padAria', { number: i + 1 }, `Botón ${i + 1}`))}">
                         </button>
                     `).join('')}
                 </div>
                 <div class="sequence-info">
-                    <span>Ronda: <span id="sequence-round">1</span></span>
-                    <span>Record: <span id="sequence-best">0</span></span>
+                    <span><span class="sequence-round-label">${escapeHtml(roundLabel)}</span> <span id="sequence-round">1</span> / <span id="sequence-total">${maxRounds}</span></span>
+                    <span><span class="sequence-best-label">${escapeHtml(bestLabel)}</span> <span id="sequence-best">0</span></span>
                 </div>
             </div>
         `;
@@ -853,9 +948,12 @@ const MiniGames = {
 
     initSlider(config, callback) {
         const size = config.gridSize || 3;
+        const imageUrl = config.imageUrl || SLIDER_IMAGE_URL;
         const puzzle = document.getElementById('slider-puzzle');
         const movesEl = document.getElementById('slider-moves');
         const timeEl = document.getElementById('slider-time');
+        const previewBtn = document.getElementById('slider-preview-btn');
+        const previewPanel = document.getElementById('slider-preview');
         const tiles = Array.from(puzzle.querySelectorAll('.slider-tile'));
 
         let moves = 0;
@@ -865,13 +963,12 @@ const MiniGames = {
 
         // Mezclar
         const shuffle = () => {
-            const positions = Array.from({ length: size * size }, (_, i) => i);
             for (let i = 0; i < 100; i++) {
                 const emptyIdx = tiles.findIndex(t => t.classList.contains('empty'));
                 const neighbors = this.getNeighbors(emptyIdx, size);
                 if (neighbors.length === 0) break;
                 const swapIdx = neighbors[Math.floor(Math.random() * neighbors.length)];
-                this.swapTiles(tiles, emptyIdx, swapIdx);
+                this.swapTiles(tiles, emptyIdx, swapIdx, size, imageUrl);
             }
         };
 
@@ -885,7 +982,7 @@ const MiniGames = {
         const checkSolved = () => {
             return tiles.every((tile, i) => {
                 const val = tile.dataset.value;
-                return val === 'null' ? i === tiles.length - 1 : parseInt(val) === i + 1;
+                return val === 'null' ? i === tiles.length - 1 : parseInt(val, 10) === i;
             });
         };
 
@@ -899,19 +996,37 @@ const MiniGames = {
         };
 
         timerInterval = this.setInterval(updateTimer, 1000);
+        // Sincronizar estilos/etiquetas iniciales con el estado de cada ficha
+        tiles.forEach(tile => this.updateSliderTile(tile, tile.dataset.value, size, imageUrl));
         shuffle();
+
+        // Vista previa de la portada completa (superpuesta al puzle, sin scroll)
+        if (previewBtn && previewPanel) {
+            const showLabel = mgText('minigame.slider.previewShow', null, '👁️ Ver portada completa');
+            const hideLabel = mgText('minigame.slider.previewHide', null, 'Ocultar vista previa');
+            this.addListener(previewBtn, 'click', () => {
+                const isPressed = previewBtn.getAttribute?.('aria-pressed') === 'true';
+                const show = !isPressed;
+                previewPanel.hidden = !show;
+                previewPanel.classList?.toggle('visible', show);
+                previewBtn.setAttribute('aria-pressed', String(show));
+                const label = show ? hideLabel : showLabel;
+                previewBtn.textContent = label;
+                previewBtn.setAttribute('aria-label', label);
+            });
+        }
 
         this.addListener(puzzle, 'click', (e) => {
             if (solved) return;
             const tile = e.target.closest('.slider-tile:not(.empty)');
             if (!tile) return;
 
-            const tileIdx = parseInt(tile.dataset.index);
+            const tileIdx = parseInt(tile.dataset.index, 10);
             const emptyIdx = tiles.findIndex(t => t.classList.contains('empty'));
             const neighbors = this.getNeighbors(emptyIdx, size);
 
             if (neighbors.includes(tileIdx)) {
-                this.swapTiles(tiles, emptyIdx, tileIdx);
+                this.swapTiles(tiles, emptyIdx, tileIdx, size, imageUrl);
                 moves++;
                 movesEl.textContent = moves;
 
@@ -958,7 +1073,7 @@ const MiniGames = {
                 const tile = tiles[targetIdx];
                 if (tile.classList.contains('empty')) return;
 
-                this.swapTiles(tiles, emptyIdx, targetIdx);
+                this.swapTiles(tiles, emptyIdx, targetIdx, size, imageUrl);
                 moves++;
                 movesEl.textContent = moves;
 
@@ -969,6 +1084,59 @@ const MiniGames = {
                 }
             }
         });
+    },
+
+    /**
+     * Aplica el estado visual de una ficha del puzle deslizante:
+     * recorte de la fotografía real (piezas 0..7) o hueco vacío (ficha 8).
+     */
+    updateSliderTile(tile, rawValue, size = 3, imageUrl = SLIDER_IMAGE_URL) {
+        if (!tile) return;
+        const total = size * size;
+        const isEmpty = rawValue === 'null' || rawValue === null || rawValue === undefined || rawValue === '';
+
+        if (isEmpty) {
+            tile.classList.add('empty');
+            tile.classList.remove('correct');
+            tile.dataset.value = 'null';
+            tile.textContent = '';
+            tile.style.backgroundImage = '';
+            tile.style.backgroundSize = '';
+            tile.style.backgroundPosition = '';
+            tile.tabIndex = -1;
+            tile.setAttribute('aria-hidden', 'true');
+            tile.setAttribute('aria-label', mgText('minigame.slider.empty', null, 'Hueco vacío'));
+            return;
+        }
+
+        const piece = parseInt(rawValue, 10);
+        if (!Number.isFinite(piece)) return;
+
+        tile.classList.remove('empty');
+        tile.dataset.value = String(piece);
+        tile.textContent = '';
+        tile.tabIndex = 0;
+        tile.removeAttribute('aria-hidden');
+
+        const col = piece % size;
+        const row = Math.floor(piece / size);
+        const posX = size > 1 ? (col * 100) / (size - 1) : 0;
+        const posY = size > 1 ? (row * 100) / (size - 1) : 0;
+        tile.style.backgroundImage = `url('${imageUrl}')`;
+        tile.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+        tile.style.backgroundPosition = `${posX}% ${posY}%`;
+        tile.style.backgroundRepeat = 'no-repeat';
+
+        const region = mgText(
+            `minigame.slider.region.${piece}`,
+            null,
+            SLIDER_REGION_FALLBACKS[piece] || `posición ${piece + 1}`
+        );
+        tile.setAttribute('aria-label', mgText(
+            'minigame.slider.pieceAria',
+            { piece: piece + 1, total: total - 1, region, target: piece + 1 },
+            `Pieza ${piece + 1} de ${total - 1}: ${region}. Objetivo: posición ${piece + 1}.`
+        ));
     },
 
     getNeighbors(index, size) {
@@ -982,20 +1150,15 @@ const MiniGames = {
         return neighbors;
     },
 
-    swapTiles(tiles, i, j) {
+    swapTiles(tiles, i, j, size = 3, imageUrl = SLIDER_IMAGE_URL) {
         const tileI = tiles[i];
         const tileJ = tiles[j];
+        if (!tileI || !tileJ) return;
         const valI = tileI.dataset.value;
         const valJ = tileJ.dataset.value;
 
-        tileI.dataset.value = valJ;
-        tileJ.dataset.value = valI;
-        tileI.textContent = valJ === 'null' ? '' : valJ;
-        tileJ.textContent = valI === 'null' ? '' : valI;
-        tileI.classList.toggle('empty', valJ === 'null');
-        tileJ.classList.toggle('empty', valI === 'null');
-        tileI.tabIndex = valJ === 'null' ? -1 : 0;
-        tileJ.tabIndex = valI === 'null' ? -1 : 0;
+        this.updateSliderTile(tileI, valJ, size, imageUrl);
+        this.updateSliderTile(tileJ, valI, size, imageUrl);
     },
 
     // ========================================
@@ -1080,6 +1243,7 @@ const MiniGames = {
         const buttons = Array.from(document.querySelectorAll('.sequence-btn'));
         const statusEl = document.getElementById('sequence-status');
         const roundEl = document.getElementById('sequence-round');
+        const totalEl = document.getElementById('sequence-total');
         const bestEl = document.getElementById('sequence-best');
         const startBtn = document.getElementById('sequence-start');
 
@@ -1106,7 +1270,7 @@ const MiniGames = {
         );
         const maxRounds = configuredRounds > 0
             ? Math.floor(configuredRounds)
-            : (fallbackRounds > 0 ? Math.floor(fallbackRounds) : 10);
+            : (fallbackRounds > 0 ? Math.floor(fallbackRounds) : 7);
         // Habilidad pasiva (Fase 4A): Pol ralentiza ligeramente la reproducción
         const sequenceTiming = this.getSequenceTiming(
             { showTime: config.showTime, gapTime: config.gapTime },
@@ -1130,7 +1294,9 @@ const MiniGames = {
 
         const updateRound = () => {
             roundEl.textContent = round;
+            if (totalEl) totalEl.textContent = maxRounds;
         };
+        updateRound();
 
         const playBell = (index) => {
             if (soundEnabled && bellFrequencies[index] !== undefined) {
@@ -1158,7 +1324,7 @@ const MiniGames = {
             if (this.isDestroyed || gameOver) return;   // guard Bloque 1B
             acceptingInput = false;
             setButtonsEnabled(false);  // Deshabilitar durante reproducción
-            updateStatus('Observa la secuencia...');
+            updateStatus(mgText('minigame.sequence.watch', null, 'Observa la secuencia...'));
 
             // 🔆 FLASH INICIAL: todos los botones parpadean para avisar "empieza"
             buttons.forEach(btn => btn.classList.add('active'));
@@ -1186,7 +1352,7 @@ const MiniGames = {
             if (this.isDestroyed || gameOver) return;   // guard tras los awaits
             acceptingInput = true;
             setButtonsEnabled(true);  // ¡Habilitar para el jugador!
-            updateStatus('¡Tu turno! Repite la secuencia');
+            updateStatus(mgText('minigame.sequence.yourTurn', null, '¡Tu turno! Repite la secuencia'));
         };
 
         const startGame = () => {
@@ -1243,7 +1409,11 @@ const MiniGames = {
                 buttons.forEach(b => b.classList.remove('shake'));
                 btn.classList.add('shake');
                 playErrorTone();
-                updateStatus(`¡Fallaste! Repite la ronda ${round}`);
+                updateStatus(mgText(
+                    'minigame.sequence.failed',
+                    { round },
+                    `¡Fallaste! Repite la ronda ${round}`
+                ));
                 this.setTimeout(() => {
                     btn.classList.remove('shake');
                     if (this.isDestroyed || gameOver) return;
@@ -1264,14 +1434,14 @@ const MiniGames = {
                 if (round >= maxRounds) {
                     // 🏆 Todas las rondas completadas sin fallar la final
                     gameOver = true;
-                    updateStatus('¡Secuencia completada!');
+                    updateStatus(mgText('minigame.sequence.completed', null, '¡Secuencia completada!'));
                     this.setTimeout(() => {
                         buttons.forEach(b => b.classList.remove('success'));
                         if (this.isDestroyed) return;
                         callback({ round, best, maxRounds, completed: true, success: true });
                     }, 800);
                 } else {
-                    updateStatus('¡Correcto! Siguiente ronda...');
+                    updateStatus(mgText('minigame.sequence.correct', null, '¡Correcto! Siguiente ronda...'));
                     this.setTimeout(() => {
                         buttons.forEach(b => b.classList.remove('success'));
                         if (this.isDestroyed || gameOver) return;
@@ -1293,8 +1463,9 @@ const MiniGames = {
 
         if (startBtn) {
             this.addListener(startBtn, 'click', () => startGame());
-            updateStatus('Pulsa ¡Escuchar secuencia! para comenzar');
+            updateStatus(mgText('minigame.sequence.startHint', null, 'Pulsa ¡Escuchar secuencia! para comenzar'));
         }
+        updateRound();
         setButtonsEnabled(false);
 
         // Iniciar con longitud inicial configurable (default 3)

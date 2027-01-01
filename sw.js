@@ -11,7 +11,7 @@
  *   locales, por lo que funciona igual sin conexión.
  */
 
-const CACHE_NAME = 'torredembarra-v6';
+const CACHE_NAME = 'torredembarra-v7';
 
 // Todos los archivos JS/CSS/HTML/JSON de la aplicación para funcionar offline
 const STATIC_ASSETS = [
@@ -27,6 +27,7 @@ const STATIC_ASSETS = [
     './icon-512.png',
     './icon-maskable-192.png',
     './icon-maskable-512.png',
+    './portada-sant-pere.jpg',
     './game-data.js',
     './i18n.js',
     './game-engine.js',

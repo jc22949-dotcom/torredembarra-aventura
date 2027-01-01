@@ -249,9 +249,10 @@ const GAME_DATA = {
             position: { x: 31.5, y: 35.2 },
             unlocked: true,
             completed: false,
-            description: "Templo gótico del siglo XIV con elementos renacentistas. Su campanario es referencia visual en todo el pueblo.",
-            description_ca: "Temple gòtic del segle XIV amb elements renaixentistes. El seu campanar és una referència visual a tot el poble.",
-            history: "Construida sobre una iglesia románica anterior. Destaca su portada gótica y el retablo mayor. Sufrió daños en la Guerra Civil y fue restaurada.",
+            description: "Iglesia de estilo renacentista y barroco. Su campanario es referencia visual en todo el pueblo.",
+            description_ca: "Església d'estil renaixentista i barroc. El seu campanar és una referència visual a tot el poble.",
+            history: "Construida sobre una iglesia románica anterior. Destaca su portada renacentista y el retablo mayor. Sufrió daños en la Guerra Civil y fue restaurada.",
+            history_ca: "Construïda sobre una església romànica anterior. Destaca la seva portada renaixentista i el retaule major. Va patir danys durant la Guerra Civil i va ser restaurada.",
             curiosities: [
                 "La campana mayor se llama 'Maria' y pesa más de 800 kg",
                 "El reloj de la torre marca la hora desde 1880",
@@ -262,13 +263,16 @@ const GAME_DATA = {
                     id: "iglesia-bell",
                     type: "sequence",
                     title: "El Repique de María",
+                    title_ca: "El Repic de Maria",
                     description: "Repite la secuencia de campanas para despertar al pueblo. Memoriza el ritmo.",
+                    description_ca: "Repeteix la seqüència de campanes per despertar el poble. Memoritza el ritme.",
                     icon: "🔔",
                     reward: { type: "fragment", fragmentId: "iglesia", name: "Fragmento de la Fe", icon: "⛪" },
                     rewardXP: 100,
                     difficulty: "medio",
                     config: {
                         initialLength: 3,
+                        maxRounds: 7,
                         colors: ["#f9c74f", "#f9844a", "#f94144", "#90be6d", "#43aa8b"],
                         sounds: [261.63, 293.66, 329.63, 349.23, 392.00],
                         showTime: 900,
@@ -278,8 +282,10 @@ const GAME_DATA = {
                 {
                     id: "iglesia-architecture",
                     type: "slider",
-                    title: "Restauración Gótica",
-                    description: "Recompone la imagen de la portada gótica deslizando las piezas.",
+                    title: "Restauración Renacentista",
+                    title_ca: "Restauració Renaixentista",
+                    description: "Recompone la imagen de la portada renacentista deslizando las piezas.",
+                    description_ca: "Recompon la imatge de la portada renaixentista lliscant les peces.",
                     icon: "🧩",
                     reward: { type: "item", itemId: "rosario-antiguo", name: "Rosario Antiguo", icon: "📿", description: "Cuentas de madera oscura, gastadas por siglos de oraciones." },
                     rewardXP: 75,
@@ -1017,7 +1023,7 @@ const GAME_DATA = {
                     initialLength: 2,
                     showTime: 1200,
                     gapTime: 400,
-                    maxRounds: 8,
+                    maxRounds: 7,
                     xpMultiplier: 0.8
                 },
                 medio: {
@@ -1026,7 +1032,7 @@ const GAME_DATA = {
                     initialLength: 3,
                     showTime: 900,
                     gapTime: 300,
-                    maxRounds: 10,
+                    maxRounds: 7,
                     xpMultiplier: 1.0
                 },
                 dificil: {
@@ -1035,7 +1041,7 @@ const GAME_DATA = {
                     initialLength: 4,
                     showTime: 700,
                     gapTime: 200,
-                    maxRounds: 12,
+                    maxRounds: 7,
                     xpMultiplier: 1.3
                 }
             }
