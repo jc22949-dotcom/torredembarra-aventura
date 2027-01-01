@@ -1294,8 +1294,14 @@ class UIController {
             </div>
         `, true);
 
-        // Leer instrucciones del mini-juego en voz alta
-        this.speakMiniGameInstructions(activity.type, activityTitle);
+        // Leer instrucciones del mini-juego en voz alta. La promesa permite a
+        // los mini-games (p. ej. sequence) esperar a que termine el narrador.
+        const instructionsPromise = this.speakMiniGameInstructions(activity.type, activityTitle);
+        if (typeof MiniGames !== 'undefined') {
+            MiniGames.pendingInstructionsPromise = (instructionsPromise && typeof instructionsPromise.then === 'function')
+                ? instructionsPromise
+                : null;
+        }
 
         MiniGames.init(activity.type, config, activity, (result) => {
             // Aplicar multiplicador de XP según dificultad
@@ -1308,7 +1314,7 @@ class UIController {
 
     speakMiniGameInstructions(type, title) {
         const state = this.engine.getState();
-        if (!state.settings.voice || !window.tts) return;
+        if (!state.settings.voice || !window.tts) return Promise.resolve();
 
         // Las instrucciones salen del registro del mini-juego (Open/Closed)
         const definition = (typeof MiniGames !== 'undefined' && typeof MiniGames.getDefinition === 'function')
@@ -1316,10 +1322,31 @@ class UIController {
             : null;
         const instructionKey = definition?.instructionKey || 'tts.minigame.generic';
         const instruction = uiText(instructionKey, { title }, `Inicia el juego: ${title}.`);
-        window.tts.queueSpeak(instruction);
+
+        if (typeof window.tts.speak === 'function') {
+            try {
+                return Promise.resolve(window.tts.speak(instruction)).catch(() => {});
+            } catch (error) {
+                return Promise.resolve();
+            }
+        }
+        if (typeof window.tts.queueSpeak === 'function') {
+            window.tts.queueSpeak(instruction);
+        }
+        return Promise.resolve();
     }
 
     onMiniGameComplete(locationId, activityId, result) {
+        // Un resultado explícitamente fallido nunca debe marcar la actividad
+        // como completada (defensa adicional además del propio mini-juego).
+        if (result && (result.success === false || result.completed === false)) {
+            window.tts?.stop();
+            if (typeof this.showToast === 'function') {
+                this.showToast(uiText('toast.minigameFailed', null, 'Inténtalo de nuevo'), 'warning', '⚠️');
+            }
+            return;
+        }
+
         // Bloque 1B: cortar cualquier narración previa antes de anunciar el resultado
         window.tts?.stop();
 

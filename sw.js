@@ -11,7 +11,7 @@
  *   locales, por lo que funciona igual sin conexión.
  */
 
-const CACHE_NAME = 'torredembarra-v5';
+const CACHE_NAME = 'torredembarra-v6';
 
 // Todos los archivos JS/CSS/HTML/JSON de la aplicación para funcionar offline
 const STATIC_ASSETS = [

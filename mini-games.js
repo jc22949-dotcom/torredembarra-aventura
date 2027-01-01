@@ -33,6 +33,7 @@ const MiniGames = {
     currentActivity: null,
     currentCallback: null,
     activePassiveBonus: null, // { character, bonus, effects } del personaje activo (Fase 4A)
+    pendingInstructionsPromise: null, // Promesa de locución de instrucciones (sincronía TTS)
 
     // Registro extensible de mini-juegos (Fase 4B): { tipo: { type, labelKey, instructionKey, render, init } }
     registry: {},
@@ -109,6 +110,7 @@ const MiniGames = {
         this.currentActivity = null;
         this.currentCallback = null;
         this.activePassiveBonus = null;
+        this.pendingInstructionsPromise = null;
     },
 
     // ========================================
@@ -542,7 +544,8 @@ const MiniGames = {
         return `
             <div class="sequence-game">
                 <p class="sequence-instruction">Memoriza la secuencia y repítela. Cada ronda añade un paso.</p>
-                <div class="sequence-status" id="sequence-status">Observa la secuencia...</div>
+                <div class="sequence-status" id="sequence-status">Pulsa ¡Escuchar secuencia! para comenzar</div>
+                <button type="button" class="btn btn-primary sequence-start-btn" id="sequence-start" aria-label="Comenzar: ¡Escuchar secuencia!">🔔 ¡Escuchar secuencia!</button>
                 <div class="sequence-grid" id="sequence-grid" role="grid" aria-label="Juego de secuencia">
                     ${colors.map((color, i) => `
                         <button class="sequence-btn" 
@@ -583,8 +586,13 @@ const MiniGames = {
             return false;
         }
 
+        // Promesa de locución de instrucciones (p. ej. sequence la espera antes
+        // de reproducir la primera ronda). Se consume una sola vez.
+        const pendingInstructionsPromise = this.pendingInstructionsPromise;
+        this.pendingInstructionsPromise = null;
+
         try {
-            definition.init.call(this, config, callback, activity);
+            definition.init.call(this, config, callback, activity, pendingInstructionsPromise);
             return true;
         } catch (error) {
             console.error(`[MiniGames] Error al iniciar "${type}":`, error);
@@ -1067,19 +1075,38 @@ const MiniGames = {
     // SEQUENCE GAME - CON SONIDOS DE CAMPANAS REALES
     // ========================================
 
-    initSequence(config, callback) {
+    initSequence(config, callback, activity, pendingInstructionsPromise) {
         const colors = config.colors || ['#ff6b6b', '#4ecdc4', '#f9c74f', '#9b59b6'];
         const buttons = Array.from(document.querySelectorAll('.sequence-btn'));
         const statusEl = document.getElementById('sequence-status');
         const roundEl = document.getElementById('sequence-round');
         const bestEl = document.getElementById('sequence-best');
-        
+        const startBtn = document.getElementById('sequence-start');
+
+        // Promesa de locución de instrucciones: la secuencia no arranca hasta
+        // que termine el narrador (o hasta que el jugador pulse el botón, que
+        // detiene el TTS antes de empezar).
+        const instructionPromise = pendingInstructionsPromise
+            ?? this.pendingInstructionsPromise
+            ?? null;
+        if (this.pendingInstructionsPromise) this.pendingInstructionsPromise = null;
+
         // Frecuencias de campanas reales (escala diatónica Do mayor)
         // Do4, Re4, Mi4, Fa4, Sol4, La4, Si4, Do5
         const bellFrequencies = config.sounds || [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
         
         // Configuración de dificultad: empezar con 3 en lugar de 1
         const initialLength = config.initialLength || 3;
+        // Número de rondas requeridas para superar la prueba (config de dificultad)
+        const configuredRounds = Number(config.maxRounds);
+        const fallbackRounds = Number(
+            typeof GAME_DATA !== 'undefined'
+                ? GAME_DATA?.miniGameConfig?.sequence?.difficulties?.medio?.maxRounds
+                : 0
+        );
+        const maxRounds = configuredRounds > 0
+            ? Math.floor(configuredRounds)
+            : (fallbackRounds > 0 ? Math.floor(fallbackRounds) : 10);
         // Habilidad pasiva (Fase 4A): Pol ralentiza ligeramente la reproducción
         const sequenceTiming = this.getSequenceTiming(
             { showTime: config.showTime, gapTime: config.gapTime },
@@ -1094,6 +1121,7 @@ const MiniGames = {
         let best = 0;
         let acceptingInput = false;
         let gameOver = false;
+        let started = false;
         let soundEnabled = window.gameEngine?.getState?.()?.settings?.sfx !== false;
 
         const updateStatus = (text) => {
@@ -1107,6 +1135,15 @@ const MiniGames = {
         const playBell = (index) => {
             if (soundEnabled && bellFrequencies[index] !== undefined) {
                 this.playBellTone(bellFrequencies[index], 900);
+            }
+        };
+
+        const playErrorTone = () => {
+            if (!soundEnabled) return;
+            try {
+                this.playBellTone(155, 300);
+            } catch (error) {
+                // El audio es opcional: el feedback visual y textual sigue activo
             }
         };
 
@@ -1152,7 +1189,29 @@ const MiniGames = {
             updateStatus('¡Tu turno! Repite la secuencia');
         };
 
+        const startGame = () => {
+            if (started || this.isDestroyed || gameOver) return;
+            started = true;
+
+            // Detener la locución de instrucciones antes de la primera ronda
+            try {
+                window.tts?.stop?.();
+            } catch (error) {
+                // El TTS es opcional
+            }
+
+            if (startBtn) {
+                startBtn.disabled = true;
+                startBtn.hidden = true;
+                startBtn.setAttribute?.('aria-hidden', 'true');
+                startBtn.classList?.add('hidden');
+            }
+
+            playSequence();
+        };
+
         const nextRound = () => {
+            if (this.isDestroyed || gameOver) return;
             round++;
             if (round > best) best = round;
             bestEl.textContent = best;
@@ -1165,9 +1224,11 @@ const MiniGames = {
         };
 
         const handleInput = (index) => {
-            if (!acceptingInput || gameOver || this.isDestroyed) return;   // guard Bloque 1B
+            if (!acceptingInput || gameOver || this.isDestroyed || !started) return;   // guard Bloque 1B
 
             const btn = buttons[index];
+            if (!btn) return;
+
             btn.classList.add('active');
             playBell(index);
             this.setTimeout(() => btn.classList.remove('active'), 150);
@@ -1175,25 +1236,48 @@ const MiniGames = {
             playerSequence.push(index);
 
             if (playerSequence[playerSequence.length - 1] !== sequence[playerSequence.length - 1]) {
-                // ❌ ERROR: sacudir botón y mostrar feedback
+                // ❌ ERROR: feedback claro, repetir la ronda actual.
+                // NO se llama al callback de éxito: la actividad no se completa.
+                acceptingInput = false;
+                setButtonsEnabled(false);
+                buttons.forEach(b => b.classList.remove('shake'));
                 btn.classList.add('shake');
-                updateStatus(`¡Fallaste! Rondas completadas: ${round - 1}`);
+                playErrorTone();
+                updateStatus(`¡Fallaste! Repite la ronda ${round}`);
                 this.setTimeout(() => {
                     btn.classList.remove('shake');
-                    setButtonsEnabled(false);
-                    callback({ round: round - 1, best });
-                }, 800);
+                    if (this.isDestroyed || gameOver) return;
+                    playerSequence = [];
+                    playSequence();
+                }, 900);
                 return;
             }
 
             if (playerSequence.length === sequence.length) {
                 // ✅ ACIERTO: flash verde en todos los botones
+                acceptingInput = false;
+                setButtonsEnabled(false);
                 buttons.forEach(b => b.classList.add('success'));
-                updateStatus('¡Correcto! Siguiente ronda...');
-                this.setTimeout(() => {
-                    buttons.forEach(b => b.classList.remove('success'));
-                    nextRound();
-                }, 800);
+                best = Math.max(best, round);
+                bestEl.textContent = best;
+
+                if (round >= maxRounds) {
+                    // 🏆 Todas las rondas completadas sin fallar la final
+                    gameOver = true;
+                    updateStatus('¡Secuencia completada!');
+                    this.setTimeout(() => {
+                        buttons.forEach(b => b.classList.remove('success'));
+                        if (this.isDestroyed) return;
+                        callback({ round, best, maxRounds, completed: true, success: true });
+                    }, 800);
+                } else {
+                    updateStatus('¡Correcto! Siguiente ronda...');
+                    this.setTimeout(() => {
+                        buttons.forEach(b => b.classList.remove('success'));
+                        if (this.isDestroyed || gameOver) return;
+                        nextRound();
+                    }, 800);
+                }
             }
         };
 
@@ -1207,11 +1291,32 @@ const MiniGames = {
             });
         });
 
+        if (startBtn) {
+            this.addListener(startBtn, 'click', () => startGame());
+            updateStatus('Pulsa ¡Escuchar secuencia! para comenzar');
+        }
+        setButtonsEnabled(false);
+
         // Iniciar con longitud inicial configurable (default 3)
         for (let i = 0; i < initialLength; i++) {
             sequence.push(Math.floor(Math.random() * buttons.length));
         }
-        playSequence();
+
+        // La primera ronda espera a que acabe el narrador (si hay TTS activo)
+        const startWhenReady = async () => {
+            if (!instructionPromise) {
+                startGame();
+                return;
+            }
+            try {
+                await instructionPromise;
+            } catch (error) {
+                // Si falla el TTS, no bloquear el mini-juego
+            }
+            if (this.isDestroyed || gameOver) return;
+            startGame();
+        };
+        startWhenReady();
     }
 };
 
@@ -1252,7 +1357,9 @@ MiniGames.register('sequence', {
     instructionKey: 'tts.minigame.sequence',
     difficulty: 'sequence',
     render(config) { return MiniGames.renderSequence(config); },
-    init(config, callback) { MiniGames.initSequence(config, callback); }
+    init(config, callback, activity, pendingInstructionsPromise) {
+        MiniGames.initSequence(config, callback, activity, pendingInstructionsPromise);
+    }
 });
 
 // Utilidad sleep

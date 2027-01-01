@@ -1709,7 +1709,7 @@ describe('Fase 4B - Capa bilingüe ES / CA', () => {
         strictEqual(engine.getState().settings.language, 'es');
     });
 
-    test('index.html y sw.js integran i18n.js (antes de ui-controller), el selector de idioma y la caché v5', () => {
+    test('index.html y sw.js integran i18n.js (antes de ui-controller), el selector de idioma y la caché v6', () => {
         const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
         const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
@@ -1730,7 +1730,7 @@ describe('Fase 4B - Capa bilingüe ES / CA', () => {
             ok(Object.prototype.hasOwnProperty.call(I18N.ca, key), `falta clave CA para data-i18n: ${key}`);
         }
 
-        ok(sw.includes("torredembarra-v5"), 'la caché debe subir a torredembarra-v5');
+        ok(sw.includes("torredembarra-v6"), 'la caché debe subir a torredembarra-v6');
         ok(/['"]\.\/i18n\.js['"]/.test(sw), 'i18n.js debe estar en STATIC_ASSETS del service worker');
         ok(sw.includes("'./i18n.js'"));
     });
