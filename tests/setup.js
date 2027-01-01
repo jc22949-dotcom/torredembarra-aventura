@@ -235,7 +235,7 @@ global.createTestGameData = (overrides = {}) => {
                     {
                         id: 'iglesia-bell',
                         type: 'sequence',
-                        title: 'El Repique de María',
+                        title: 'Repique de Sant Pere',
                         description: 'Test secuencia',
                         icon: '🔔',
                         reward: { type: 'fragment', fragmentId: 'iglesia', name: 'Fragmento de la Fe', icon: '⛪' },
@@ -262,7 +262,7 @@ global.createTestGameData = (overrides = {}) => {
             },
             {
                 id: 'mercado',
-                name: 'Mercado Municipal',
+                name: 'Mercats de Torredembarra',
                 shortName: 'Mercado',
                 icon: '🏪',
                 position: { x: 580, y: 320 },
@@ -290,7 +290,7 @@ global.createTestGameData = (overrides = {}) => {
             },
             {
                 id: 'playa',
-                name: 'Playa del Francés / La Paella',
+                name: 'Playa de La Paella',
                 shortName: 'Playa',
                 icon: '🏖️',
                 position: { x: 900, y: 500 },
@@ -318,8 +318,8 @@ global.createTestGameData = (overrides = {}) => {
             },
             {
                 id: 'torre',
-                name: 'Torre de la Vila',
-                shortName: 'Torre Vila',
+                name: 'Faro de Torredembarra',
+                shortName: 'Faro',
                 icon: '🗼',
                 position: { x: 300, y: 450 },
                 unlocked: false,
@@ -328,7 +328,7 @@ global.createTestGameData = (overrides = {}) => {
                 history: 'Test historia torre',
                 curiosities: [],
                 activities: [],
-                fragment: { id: 'torre', name: 'Fragmento de la Vigilia', icon: '🗼', description: 'Test' },
+                fragment: { id: 'torre', name: 'Fragmento de la Luz', icon: '🗼', description: 'Test' },
             },
         ],
         achievements: [
@@ -340,7 +340,7 @@ global.createTestGameData = (overrides = {}) => {
         narrative: {
             intro: 'Test',
             fragmentFound: () => 'Test',
-            allFragments: 'Los 7 fragmentos brillan juntos.',
+            allFragments: 'Los 8 fragmentos brillan juntos.',
             locationUnlocked: () => 'Test',
             achievementUnlocked: () => 'Test',
             itemFound: () => 'Test',

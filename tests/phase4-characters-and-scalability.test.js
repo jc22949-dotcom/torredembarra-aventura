@@ -1659,10 +1659,11 @@ describe('Fase 4B - Capa bilingüe ES / CA', () => {
         ok(ui.locationElements.desc.textContent.includes('segle XVI'), 'description_ca');
         ok(content.innerHTML.includes('📜 Història i Curiositats'));
         ok(content.innerHTML.includes('Jugar'));
-        ok(content.innerHTML.includes(castell.activities[0].title),
-            'las actividades sin _ca hacen fallback al título en español');
-        ok(content.innerHTML.includes(castell.history),
-            'history sin history_ca hace fallback al español');
+        ok(content.innerHTML.includes(castell.activities[0].title_ca),
+            'el título de la actividad se localiza (title_ca)');
+        ok(content.innerHTML.includes('va manar construir el 1565'),
+            'history_ca se usa cuando existe');
+        ok(!content.innerHTML.includes('piratas'), 'no quedan datos históricos inventados');
 
         // En español vuelven los textos base
         setCurrentLanguage('es');
@@ -1730,7 +1731,7 @@ describe('Fase 4B - Capa bilingüe ES / CA', () => {
             ok(Object.prototype.hasOwnProperty.call(I18N.ca, key), `falta clave CA para data-i18n: ${key}`);
         }
 
-        ok(sw.includes("torredembarra-v7"), 'la caché debe subir a torredembarra-v7');
+        ok(sw.includes("torredembarra-v8"), 'la caché debe subir a torredembarra-v8');
         ok(/['"]\.\/i18n\.js['"]/.test(sw), 'i18n.js debe estar en STATIC_ASSETS del service worker');
         ok(sw.includes("'./i18n.js'"));
         ok(sw.includes("'./portada-sant-pere.jpg'"), 'la portada real debe estar precacheada para uso offline');

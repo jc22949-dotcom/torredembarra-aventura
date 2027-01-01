@@ -5,7 +5,7 @@
  *   1. Carga inicial -> bienvenida y selección de explorador.
  *   2. Selección de Marina -> mapa.
  *   3. Apertura del Castillo de Torredembarra.
- *   4. Mini-juego de memoria "Escudos Heráldicos" completado de verdad.
+ *   4. Mini-juego de memoria "Símbolos del Castillo" completado de verdad.
  *   5. Cambio de idioma ES -> CA -> ES comprobando textos del mapa.
  *
  * Durante todo el recorrido captura console.error/assert, pageerror,
@@ -226,7 +226,7 @@ test('flujo inicial completo en escritorio y móvil, capturando errores de conso
             await expect(page.locator('.activity-card[data-activity-id="castell-heraldry"] .activity-btn')).toBeVisible();
         });
 
-        await runStep(steps, collector, 'Mini-juego de memoria "Escudos Heráldicos" completado', async () => {
+        await runStep(steps, collector, 'Mini-juego de memoria "Símbolos del Castillo" completado', async () => {
             await page.locator('.activity-card[data-activity-id="castell-heraldry"] .activity-btn').click();
             await expect(page.locator('#modal-overlay')).toHaveClass(/active/);
             await expect(page.locator('#modal-content .mini-game-modal')).toBeVisible();

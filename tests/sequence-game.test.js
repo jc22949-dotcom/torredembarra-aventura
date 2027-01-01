@@ -1,5 +1,5 @@
 /**
- * TORREDEMBARRA ADVENTURE - MINI-JUEGO DE SECUENCIA ("Repique de María")
+ * TORREDEMBARRA ADVENTURE - MINI-JUEGO DE SECUENCIA ("Repique de Sant Pere")
  * Verifica:
  *  - Fallar la primera secuencia NO completa el mini-juego (no llama callback).
  *  - Completar todas las rondas requeridas SÍ llama al callback de éxito.

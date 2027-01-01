@@ -470,15 +470,19 @@ const MiniGames = {
         const selected = symbols.slice(0, pairs);
         const cards = [...selected, ...selected].sort(() => Math.random() - 0.5);
 
+        const movesLabel = mgText('minigame.memory.moves', null, 'Movimientos:');
+        const pairsLabel = mgText('minigame.memory.pairs', null, 'Parejas:');
+        const gridLabel = mgText('minigame.memory.gridLabel', null, 'Juego de memoria');
+
         return `
             <div class="memory-game">
                 <div class="memory-stats">
-                    <span>Movimientos: <span id="memory-moves">0</span></span>
-                    <span>Parejas: <span id="memory-pairs">0</span>/${pairs}</span>
+                    <span>${escapeHtml(movesLabel)} <span id="memory-moves">0</span></span>
+                    <span>${escapeHtml(pairsLabel)} <span id="memory-pairs">0</span>/${pairs}</span>
                 </div>
-                <div class="memory-grid" id="memory-grid" role="grid" aria-label="Juego de memoria">
+                <div class="memory-grid" id="memory-grid" role="grid" aria-label="${escapeHtml(gridLabel)}">
                     ${cards.map((symbol, i) => `
-                        <button class="memory-card" data-index="${i}" data-symbol="${symbol}" role="gridcell" tabindex="0" aria-label="Carta ${i + 1}">
+                        <button class="memory-card" data-index="${i}" data-symbol="${symbol}" role="gridcell" tabindex="0" aria-label="${escapeHtml(mgText('minigame.memory.cardAria', { n: i + 1 }, `Carta ${i + 1}`))}">
                             <span class="card-front">?</span>
                             <span class="card-back">${symbol}</span>
                         </button>
@@ -491,20 +495,26 @@ const MiniGames = {
     // TRIVIA
     renderTrivia(config) {
         const questions = config.questions || [];
+        const first = questions[0] || {};
+        const questionText = this._localizedValue(first, 'question') || '';
+        const options = this._localizedValue(first, 'options') || [];
+        const counter = mgText('minigame.trivia.counter', { n: 1, total: questions.length }, `Pregunta 1 de ${questions.length}`);
+        const optionsAria = mgText('minigame.trivia.optionsAria', null, 'Opciones de respuesta');
+        const nextLabel = mgText('minigame.trivia.next', null, 'Siguiente');
         return `
             <div class="trivia-game" data-question-index="0">
                 <div class="trivia-progress">
                     <div class="trivia-progress-bar" id="trivia-progress-bar" style="width: ${100/questions.length}%"></div>
                 </div>
-                <p class="trivia-counter">Pregunta 1 de ${questions.length}</p>
-                <h3 class="trivia-question" id="trivia-question">${escapeHtml(questions[0]?.question || '')}</h3>
-                <div class="trivia-options" id="trivia-options" role="radiogroup" aria-label="Opciones de respuesta">
-                    ${(questions[0]?.options || []).map((opt, i) => `
+                <p class="trivia-counter">${escapeHtml(counter)}</p>
+                <h3 class="trivia-question" id="trivia-question">${escapeHtml(questionText)}</h3>
+                <div class="trivia-options" id="trivia-options" role="radiogroup" aria-label="${escapeHtml(optionsAria)}">
+                    ${options.map((opt, i) => `
                         <button class="trivia-option" data-index="${i}" role="radio" aria-checked="false">${escapeHtml(opt)}</button>
                     `).join('')}
                 </div>
                 <div class="trivia-feedback" id="trivia-feedback" role="status" aria-live="polite"></div>
-                <button class="btn btn-primary trivia-next" id="trivia-next" style="display:none;">Siguiente</button>
+                <button class="btn btn-primary trivia-next" id="trivia-next" style="display:none;">${escapeHtml(nextLabel)}</button>
             </div>
         `;
     },
@@ -512,31 +522,35 @@ const MiniGames = {
     // HIDDEN OBJECT
     renderHiddenObject(config) {
         const objects = config.objects || [];
+        const instruction = mgText('minigame.hiddenObject.instruction', { count: objects.length }, `Encuentra los ${objects.length} objetos ocultos en la escena:`);
+        const sceneAria = mgText('minigame.hiddenObject.sceneAria', null, 'Escena de búsqueda');
+        const listAria = mgText('minigame.hiddenObject.foundAria', null, 'Objetos por encontrar');
+        const foundLabel = mgText('minigame.hiddenObject.found', { found: 0, total: objects.length }, `Encontrados: 0/${objects.length}`);
         return `
             <div class="hidden-object-game">
-                <p class="hidden-object-instruction">Encuentra los ${objects.length} objetos ocultos en la escena:</p>
-                <div class="hidden-object-scene" id="hidden-object-scene" role="img" aria-label="Escena de búsqueda">
+                <p class="hidden-object-instruction">${escapeHtml(instruction)}</p>
+                <div class="hidden-object-scene" id="hidden-object-scene" role="img" aria-label="${escapeHtml(sceneAria)}">
                     <div class="hidden-object-bg" style="background: linear-gradient(135deg, #e0f7fa 0%, #f4e4c1 100%);"></div>
                     ${objects.map((obj, i) => `
-                        <button class="hidden-object-item" 
-                                data-id="${obj.id}" 
+                        <button class="hidden-object-item"
+                                data-id="${obj.id}"
                                 data-index="${i}"
                                 style="left: ${obj.x}%; top: ${obj.y}%;"
-                                aria-label="${obj.name}"
+                                aria-label="${escapeHtml(this._localizedValue(obj, 'name') || obj.name || '')}"
                                 tabindex="0">
                             ${obj.icon}
                         </button>
                     `).join('')}
                 </div>
-                <div class="hidden-object-list" id="hidden-object-list" role="list" aria-label="Objetos por encontrar">
+                <div class="hidden-object-list" id="hidden-object-list" role="list" aria-label="${escapeHtml(listAria)}">
                     ${objects.map(obj => `
                         <div class="hidden-object-target" data-target="${obj.id}" role="listitem">
                             <span class="target-icon">${obj.icon}</span>
-                            <span>${obj.name}</span>
+                            <span>${escapeHtml(this._localizedValue(obj, 'name') || obj.name || '')}</span>
                         </div>
                     `).join('')}
                 </div>
-                <p class="hidden-object-found" id="hidden-object-found">Encontrados: 0/${objects.length}</p>
+                <p class="hidden-object-found" id="hidden-object-found">${escapeHtml(foundLabel)}</p>
             </div>
         `;
     },
@@ -801,13 +815,20 @@ const MiniGames = {
             const q = questions[index];
             if (!q) return finish();
 
+            const questionText = this._localizedValue(q, 'question') ?? q.question ?? '';
+            const options = this._localizedValue(q, 'options') ?? q.options ?? [];
+
             container.dataset.questionIndex = index;
-            document.getElementById('trivia-question').textContent = q.question;
-            document.querySelector('.trivia-counter').textContent = `Pregunta ${index + 1} de ${questions.length}`;
+            document.getElementById('trivia-question').textContent = questionText;
+            document.querySelector('.trivia-counter').textContent = mgText(
+                'minigame.trivia.counter',
+                { n: index + 1, total: questions.length },
+                `Pregunta ${index + 1} de ${questions.length}`
+            );
             document.getElementById('trivia-progress-bar').style.width = `${((index + 1) / questions.length) * 100}%`;
 
             const optionsContainer = document.getElementById('trivia-options');
-            optionsContainer.innerHTML = q.options.map((opt, i) => `
+            optionsContainer.innerHTML = options.map((opt, i) => `
                 <button class="trivia-option" data-index="${i}" role="radio" aria-checked="false">${escapeHtml(opt)}</button>
             `).join('');
 
@@ -846,10 +867,11 @@ const MiniGames = {
 
                 // Feedback
                 const feedback = document.getElementById('trivia-feedback');
+                const explanation = this._localizedValue(q, 'explanation') ?? q.explanation ?? '';
                 feedback.className = `trivia-feedback show ${isCorrect ? 'correct' : 'incorrect'}`;
-                feedback.textContent = isCorrect 
-                    ? `¡Correcto! ${q.explanation}` 
-                    : `Incorrecto. ${q.explanation}`;
+                feedback.textContent = isCorrect
+                    ? `${mgText('minigame.trivia.correct', null, '¡Correcto!')} ${explanation}`
+                    : `${mgText('minigame.trivia.incorrect', null, 'Incorrecto.')} ${explanation}`;
 
                 if (isCorrect) correctAnswers++;
 
@@ -889,7 +911,11 @@ const MiniGames = {
         const foundEl = document.getElementById('hidden-object-found');
 
         const updateFound = () => {
-            foundEl.textContent = `Encontrados: ${found}/${objects.length}`;
+            foundEl.textContent = mgText(
+                'minigame.hiddenObject.found',
+                { found, total: objects.length },
+                `Encontrados: ${found}/${objects.length}`
+            );
         };
 
         this.addListener(scene, 'click', (e) => {

@@ -14,14 +14,14 @@ Juego web educativo de aventura y exploración ambientado en **Torredembarra (Ta
 ### 🗺️ **8 Localizaciones Reales de Torredembarra**
 | Lugar | Icono | Qué Aprendes |
 |-------|-------|--------------|
-| **Castillo de Torredembarra** | 🏰 | Historia medieval, heráldica, defensa contra piratas |
-| **Iglesia de Sant Pere** | ⛪ | Arquitectura gótica, campanas, vida parroquial |
-| **Casco Antiguo** | 🏘️ | Urbanismo medieval, oficios tradicionales, murallas |
-| **Mercado Municipal** | 🏪 | Arquitectura modernista, gastronomía local (suquet de peix) |
-| **Puerto Deportivo** | ⛵ | Pesca artesanal, avistamiento cetáceos, nudos marineros |
-| **Playa del Francés / La Paella** | 🏖️ | Ecosistema dunar, posidonia, tortugas marinas |
-| **Els Muntanyans** | 🌿 | Humedal protegido, aves migratorias, barrón de dunas |
-| **Torre de la Vila** | 🗼 | Sistema de vigilancia costera, señales de humo, atalayas |
+| **Castillo de Torredembarra (Castell dels Icart)** | 🏰 | Renacimiento catalán (1565, Lluís d'Icart, Pere Blai), BCIN, sede del Ayuntamiento desde 2000 |
+| **Iglesia de Sant Pere** | ⛪ | Arquitectura renacentista y barroca (s. XV-XVIII), campanario de 37,08 m, órgano de 1705 |
+| **Casco Antiguo** | 🏘️ | Torre de la Vila (s. XII-XIII), muralla del s. XVII, Vil·la del Moro, Edifici Antoni Roig (1892) |
+| **Mercados de Torredembarra** | 🏪 | Mercado semanal de los martes y mercado de antigüedades de los sábados |
+| **Puerto Deportivo** | ⛵ | Deportes náuticos, Els Munts, Baix a Mar y Les Antines |
+| **Playa de La Paella** | 🏖️ | 790 m de arena, acantilados de El Roquer, instalaciones deportivas |
+| **Els Muntanyans** | 🌿 | Dunas y marismas (Natura 2000), circuito sensorial, GEPEC-EdC |
+| **Faro de Torredembarra** | 🗼 | Punta de la Galera, último faro del s. XX en España, torre de 38 m |
 
 ### 🧩 **5 Tipos de Mini-Juegos**
 1. **Memory (Memoria)** - Empareja escudos, aves, productos del mercado...
@@ -31,9 +31,9 @@ Juego web educativo de aventura y exploración ambientado en **Torredembarra (Ta
 5. **Sequence (Secuencia)** - Memoriza y repite patrones de luces/sonidos
 
 ### 🏆 **Sistema de Progresión**
-- **7 Fragmentos** de la Llave Maestra (uno por localización principal)
-- **8 Objetos coleccionables** con descripciones históricas
-- **15 Logros** (algunos secretos: nocturno, madrugador, completista)
+- **8 Fragmentos** de la Llave Maestra (uno por localización)
+- **8 Objetos coleccionables** con descripciones en español y catalán
+- **16 Logros** (algunos secretos: nocturno, madrugador, completista)
 - **Experiencia y Niveles** con sistema de XP
 - **Guardado automático** en localStorage (persiste entre sesiones)
 
@@ -134,11 +134,11 @@ torredembarra-adventure/
 
 | Área | Contenidos |
 |------|------------|
-| **Historia Local** | Castillo S.XVI, Iglesia gótica S.XIV, muralla medieval, torres de vigía S.XVI |
-| **Geografía** | Litoral, humedales (Els Muntanyans), playas, puerto, casco urbano |
-| **Biología/Ecología** | Posidonia oceánica, barrón de dunas, aves migratorias, tortuga boba, cetáceos |
-| **Cultura/Gastronomía** | Suquet de peix, buñuelos, Festa Major, ball de bastons, correfoc, Virgen del Carmen |
-| **Patrimonio** | Arquitectura modernista (mercado), heráldica (Icart-Cervera), oficios tradicionales |
+| **Historia Local** | Castell dels Icart (1565), iglesia de Sant Pere (s. XV-XVIII), Torre de la Vila (s. XII-XIII), muralla del s. XVII, Vil·la romana del Moro |
+| **Geografía** | Litoral (La Paella, Baix a Mar, El Canyadell, El Roquer), faro de la Punta de la Galera, puerto deportivo, casco urbano |
+| **Biología/Ecología** | Dunas y marismas salobres, espacio protegido Platja de Torredembarra i Creixell (Natura 2000), Sender Blau, GEPEC-EdC |
+| **Cultura/Tradiciones** | Festa Major de Santa Rosalia, festa votiva del Quadre (15 de julio, desde 1640), Seguici Popular, mercados semanales |
+| **Patrimonio** | Renacimiento catalán (Pere Blai), campanas históricas, órgano barroco de 1705, Edifici Antoni Roig (1892), Cal Bofill |
 | **Competencias** | Lectura comprensiva, memoria, lógica espacial, razonamiento, curiosidad científica |
 
 ---
